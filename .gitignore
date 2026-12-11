@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+.coverage
+*.egg-info
+.venv
+.env
+.idea/
+.vscode
+.pytest_cache
+.ruff_cache

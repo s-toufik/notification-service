@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notification-service"
+version = "0.2.0"
+authors = [
+    { name = "Toufik Saouchi" },
+]
+description = "Delivers the notifications requested on Kafka through configured channels (Slack today) and tracks their delivery"
+readme = "Readme.md"
+requires-python = ">=3.14"
+keywords = ["notifications", "slack", "chat", "kafka", "asyncio"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+    "Private :: Do Not Upload",
+]
+license = "MIT"
+dependencies = [
+    "granian",
+    "uvloop",
+    "fastapi",
+    "pycraftcore[application_configuration,chat,logger,mail,messaging,repository,scheduling,telemetry,web_fastapi,work_queue]>=8.0.0",
+    "pydantic>=2",
+    "python-dotenv",
+    "opentelemetry-instrumentation-fastapi>=0.66b2",
+]
+
+[dependency-groups]
+dev = [
+    "httpx",
+    "asgi-lifespan",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.6.0",
+    "ruff",
+    "ty",
+    "pre-commit",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv.sources]
+pycraftcore = { path = "../pycraftcore", editable = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "UP", "I"]
+ignore = [
+    "E501",
+    "BLE001",
+]
+
+[tool.ty.src]
+include = ["src"]
+exclude = [".venv", "tests"]
+
+[project.urls]
+Homepage = "https://github.com/s-toufik/notification-service"
+Repository = "https://github.com/s-toufik/notification-service"
+Issues = "https://github.com/s-toufik/notification-service/issues"
