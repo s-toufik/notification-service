@@ -1,0 +1,65 @@
+replicas: 1
+
+ports:
+  - name: http
+    port: 8004
+
+env:
+  APP_ENV: deploy
+  LOG_LEVEL: INFO
+  DEPLOYMENT_ENVIRONMENT: homelab
+  OTEL_HOST: alloy
+  OTEL_PORT: "4317"
+  DB_POSTGRES_HOST: postgres-rw
+  DB_POSTGRES_PORT: "5432"
+  DB_POSTGRES_NAME: homelab
+  KAFKA_SERVERS: kafka:9092
+  NOTIFICATIONS_TOPIC: notifications
+  NOTIFICATIONS_DLQ_TOPIC: notifications.dlq
+  DELIVERY_WORKERS: "2"
+  SLACK_DEFAULT_TARGET: ""
+  SLACK_ALLOWED_TARGETS: ""
+  SMTP_PORT: "587"
+  SMTP_SECURITY: starttls
+secretEnv:
+  DB_POSTGRES_USERNAME: { secret: pg-role-notification-service, key: username }
+  DB_POSTGRES_PASSWORD: { secret: pg-role-notification-service, key: password }
+  GATEWAY_SECRET: { secret: notification-gateway, key: secret }
+  SLACK_BOT_TOKEN: { secret: notification-slack, key: bot-token }
+  SMTP_HOST: { secret: notification-smtp, key: host }
+  SMTP_USERNAME: { secret: notification-smtp, key: username }
+  SMTP_PASSWORD: { secret: notification-smtp, key: password }
+  SMTP_SENDER: { secret: notification-smtp, key: sender }
+  EMAIL_DEFAULT_TARGET: { secret: notification-smtp, key: default-recipient }
+  EMAIL_ALLOWED_TARGETS: { secret: notification-smtp, key: allowed-recipients }
+
+probes:
+  startup:
+    httpGet:
+      path: /actuator/health
+      port: http
+    periodSeconds: 5
+    failureThreshold: 36
+  readiness:
+    httpGet:
+      path: /actuator/health/readiness
+      port: http
+    periodSeconds: 10
+  liveness:
+    httpGet:
+      path: /actuator/health/liveness
+      port: http
+    periodSeconds: 20
+    failureThreshold: 6
+
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { cpu: "500m", memory: 256Mi }
+
+podAnnotations:
+  homelab.io/logs: otlp
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
