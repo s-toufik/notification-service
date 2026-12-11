@@ -21,6 +21,9 @@ test: ## Run the tests
 lint: ## Run the linter
 	uv run ruff check .
 
+imports: ## Check the import contracts
+	uv run lint-imports
+
 fix: ## Fix what the linter can
 	uv run ruff check --fix .
 
@@ -33,6 +36,7 @@ typecheck: ## Run the type checker
 check: ## Format check, lint, type check and test
 	uv run ruff format --check .
 	$(MAKE) lint
+	$(MAKE) imports
 	$(MAKE) typecheck
 	$(MAKE) test
 
