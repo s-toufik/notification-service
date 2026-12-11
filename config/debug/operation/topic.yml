@@ -1,0 +1,11 @@
+operation:
+  notification_requests:
+    name: notification_requests
+    type: topic
+    connector: ${connector.kafka}
+    topic: ${oc.env:NOTIFICATIONS_TOPIC,notifications}
+    group: notification-service
+    dead_letter_topic: ${oc.env:NOTIFICATIONS_DLQ_TOPIC,notifications.dlq}
+    max_poll_interval: 300
+    retries: 3
+    retry_delay: 1.0

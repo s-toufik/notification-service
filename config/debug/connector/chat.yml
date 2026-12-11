@@ -1,0 +1,11 @@
+connector:
+  slack:
+    name: slack
+    type: chat
+    engine: slack
+    base_url: ${oc.env:SLACK_API_URL,"https://slack.com/api"}
+    timeout: ${oc.env:SLACK_TIMEOUT_SECONDS,10}
+    auth:
+      type: token
+      key_name: Authorization
+      key_value: Bearer ${oc.env:SLACK_BOT_TOKEN,""}

@@ -1,0 +1,14 @@
+connector:
+  smtp:
+    name: smtp
+    type: mail
+    engine: smtp
+    host: ${oc.env:SMTP_HOST,localhost}
+    port: ${oc.env:SMTP_PORT,587}
+    sender: ${oc.env:SMTP_SENDER,notifications@example.com}
+    security: ${oc.env:SMTP_SECURITY,starttls}
+    timeout: ${oc.env:SMTP_TIMEOUT_SECONDS,30}
+    auth:
+      type: basic
+      username: ${oc.env:SMTP_USERNAME,""}
+      password: ${oc.env:SMTP_PASSWORD,""}

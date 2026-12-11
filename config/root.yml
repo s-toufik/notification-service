@@ -1,0 +1,24 @@
+application_configuration:
+  env: ${oc.env:APP_ENV,debug}
+  run: async
+  log: ${oc.env:LOG_LEVEL,INFO}
+
+  server:
+    asgi:
+      notification-service: ${server.notification-service}
+
+  connector:
+    database:
+      postgresql: ${connector.postgresql}
+    broker:
+      kafka: ${connector.kafka}
+    chat:
+      slack: ${connector.slack}
+    mail:
+      smtp: ${connector.smtp}
+    telemetry:
+      open_telemetry: ${connector.telemetry}
+
+  operation:
+    notifications_postgresql: ${operation.notifications_postgresql}
+    notification_requests: ${operation.notification_requests}

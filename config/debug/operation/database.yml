@@ -1,0 +1,8 @@
+operation:
+  notifications_postgresql:
+    name: notifications_postgresql
+    type: database
+    connector: ${connector.postgresql}
+    database: ${oc.env:DB_POSTGRES_NAME,homelab}
+    collections:
+      notifications: notification.notifications

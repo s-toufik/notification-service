@@ -1,0 +1,25 @@
+server:
+  notification-service:
+    name: notification-service
+    type: asgi
+    base_path: ${oc.env:WEB_BASE_PATH,""}
+    docs: ${oc.env:WEB_DOCS,false}
+    cors_origins: []
+    parameters:
+      gateway_secret: ${oc.env:GATEWAY_SECRET,""}
+      worker: ${oc.env:HOSTNAME,notification-service}
+      delivery_workers: ${oc.env:DELIVERY_WORKERS,2}
+      delivery_attempts: ${oc.env:DELIVERY_ATTEMPTS,3}
+      delivery_retry_delay: ${oc.env:DELIVERY_RETRY_DELAY,2.0}
+      delivery_lease_seconds: ${oc.env:DELIVERY_LEASE_SECONDS,60}
+      channels:
+        slack:
+          kind: slack
+          connector: slack
+          default_target: ${oc.env:SLACK_DEFAULT_TARGET,""}
+          allowed_targets: ${oc.env:SLACK_ALLOWED_TARGETS,""}
+        email:
+          kind: email
+          connector: smtp
+          default_target: ${oc.env:EMAIL_DEFAULT_TARGET,""}
+          allowed_targets: ${oc.env:EMAIL_ALLOWED_TARGETS,""}

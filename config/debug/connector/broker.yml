@@ -1,0 +1,11 @@
+connector:
+  kafka:
+    name: kafka
+    type: broker
+    engine: kafka
+    servers:
+      - ${oc.env:KAFKA_SERVERS,"localhost:9092"}
+    client_id: notification-service
+    timeout: 10
+    auth:
+      type: none
