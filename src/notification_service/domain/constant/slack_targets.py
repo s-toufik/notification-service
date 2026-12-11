@@ -1,0 +1,2 @@
+SLACK_CHANNEL_NAME_PATTERN: str = r"#[a-z0-9][a-z0-9_-]{0,79}"
+SLACK_CONVERSATION_ID_PATTERN: str = r"[CGDU][A-Z0-9]{8,}"
