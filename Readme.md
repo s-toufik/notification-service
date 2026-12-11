@@ -206,9 +206,9 @@ Another kind of channel (Discord, SMS, …):
 make check
 ```
 
-`make check` runs `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports`, `uv run ty check` and `uv run pytest --disable-warnings`.
+`make check` runs `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports .importlinter`, `uv run ty check` and `uv run pytest --disable-warnings`.
 
-The tests need no PostgreSQL, Kafka, Slack or mail server: the use cases run against in-memory ports (`tests/support/notifications.py`), the adapters against a recording database and fake chat and mail clients, the routes through `httpx.ASGITransport`. The import rules between layers are import-linter contracts in `pyproject.toml` (`[tool.importlinter]`), run by `make imports` (`uv run lint-imports`), pre-commit and CI: adapter, application and domain in that order; no framework or pycraftcore in the domain; only pycraftcore's logger port and work queue in the application; inbound adapters independent of each other and of the outbound ones; web frameworks only in `bootstrap/application/`. A new rule is one more `[[tool.importlinter.contracts]]` entry.
+The tests need no PostgreSQL, Kafka, Slack or mail server: the use cases run against in-memory ports (`tests/support/notifications.py`), the adapters against a recording database and fake chat and mail clients, the routes through `httpx.ASGITransport`. The import rules between layers are import-linter contracts in `.importlinter`, at the project's root, run by `make imports` (`uv run lint-imports .importlinter`), pre-commit and CI: adapter, application and domain in that order; no framework or pycraftcore in the domain; only pycraftcore's logger port and work queue in the application; inbound adapters independent of each other and of the outbound ones; web frameworks only in `bootstrap/application/`. A new rule is one more `[importlinter:contract:<id>]` section in that file.
 
 ### Release
 

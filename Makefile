@@ -22,7 +22,7 @@ lint: ## Run the linter
 	uv run ruff check .
 
 imports: ## Check the import contracts
-	uv run lint-imports
+	uv run lint-imports .importlinter
 
 fix: ## Fix what the linter can
 	uv run ruff check --fix .
