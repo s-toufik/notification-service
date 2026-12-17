@@ -8,7 +8,12 @@ from pycraftcore.application_configuration.model import AsgiServer
 from bootstrap.configuration.server_parameters import ServerParameters
 
 PARAMETERS: dict[str, Any] = {
-    "gateway_secret": "g" * 20,
+    "resource_server": {
+        "issuer": "https://sso.example.com/realms/example",
+        "jwks_url": "https://sso.example.com/realms/example/certs",
+        "audience": "orders-api",
+        "required_role": "",
+    },
     "worker": "notification-service-0",
     "delivery_workers": "3",
     "delivery_attempts": "4",

@@ -37,6 +37,7 @@ def create_notification_application(settings: ProcessSettings | None = None) -> 
         title=server.name,
         version=APPLICATION_VERSION,
         base_path=server.base_path,
+        root_path=server.root_path,
         docs=server.docs,
         cors_origins=server.cors_origins,
     )
@@ -46,7 +47,8 @@ def create_notification_application(settings: ProcessSettings | None = None) -> 
         get=lambda: container.get_notification,
         notifications=lambda: container.list_notifications,
         retry=lambda: container.retry_notification,
-        gateway_secret=container.server_parameters.gateway_secret,
+        verifier=container.token_verifier,
+        required_role=container.server_parameters.resource_server.required_role,
         actuator=container.actuator,
         logger=container.logging,
     )

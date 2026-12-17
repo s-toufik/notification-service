@@ -3,7 +3,8 @@ from collections.abc import AsyncIterator, Iterable
 import httpx
 import pytest
 from fastapi.middleware import Middleware
-from pycraftcore.web.middleware import GatewayIdentityMiddleware
+from pycraftcore.jwt import InvalidTokenException, TokenClaims
+from pycraftcore.web.middleware import BearerTokenMiddleware
 from pycraftcore.web.schema import ApiSettings
 from pycraftcore.web_fastapi import create_app
 
@@ -23,8 +24,14 @@ from tests.support.notifications import (
     a_notification,
 )
 
-SECRET = "g" * 32
-SIGNED_IN = {"X-Gateway-Secret": SECRET, "Remote-User": "you"}
+SIGNED_IN = {"Authorization": "Bearer you"}
+
+
+class NamedTokens:
+    async def verify(self, token: str) -> TokenClaims:
+        if token != "you":
+            raise InvalidTokenException("the token is not valid")
+        return TokenClaims(subject="a1b2", issued_at=START, username=token)
 
 
 class Api:
@@ -37,7 +44,9 @@ class Api:
             ApiSettings(title="notification-service", version="test"),
             routes=[notification_router(lambda: get, lambda: listing, lambda: retry)],
             middleware=[
-                Middleware(GatewayIdentityMiddleware, secret=SECRET, protected=[NOTIFICATIONS_PATH])
+                Middleware(
+                    BearerTokenMiddleware, verifier=NamedTokens(), protected=[NOTIFICATIONS_PATH]
+                )
             ],
             exception_handlers=EXCEPTION_HANDLERS,
         )
@@ -50,9 +59,9 @@ async def _client(api: Api) -> AsyncIterator[httpx.AsyncClient]:
         yield client
 
 
-async def test_a_request_that_skipped_the_gateway_is_refused() -> None:
+async def test_a_request_without_a_valid_token_is_refused() -> None:
     async for client in _client(Api()):
-        response = await client.get(NOTIFICATIONS_PATH, headers={"Remote-User": "you"})
+        response = await client.get(NOTIFICATIONS_PATH, headers={"Authorization": "Bearer forged"})
 
         assert response.status_code == 401
 
