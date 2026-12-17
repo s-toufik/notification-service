@@ -1,10 +1,13 @@
 from functools import cached_property
 
+import httpx
+from pycraftcore.oidc import JwksTokenVerifier
 from pycraftcore.repository.adapter import PostgresRepository
 from pycraftcore.work_queue import WorkQueueSettings
 from pycraftcore.work_queue.adapter import PostgresWorkQueue
 
 from bootstrap.configuration.server_parameters import ServerParameters
+from bootstrap.constant import IDENTITY_TIMEOUT
 from bootstrap.di.base_di import BaseDI
 from bootstrap.di.channel_factory import ChannelFactory
 from bootstrap.di.messaging_di import MessagingDI
@@ -31,6 +34,14 @@ class NotificationDI(BaseDI):
     @cached_property
     def _server_parameters(self) -> ServerParameters:
         return ServerParameters.of(self._server)
+
+    @cached_property
+    def _identity_http(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(timeout=IDENTITY_TIMEOUT)
+
+    @cached_property
+    def _token_verifier(self) -> JwksTokenVerifier:
+        return JwksTokenVerifier.of(self._server_parameters.resource_server, self._identity_http)
 
     @cached_property
     def _storage(self) -> StorageDI:
@@ -83,5 +94,8 @@ class NotificationDI(BaseDI):
         channels = self.__dict__.get("_channels")
         if channels is not None:
             await channels.close()
+        identity = self.__dict__.get("_identity_http")
+        if identity is not None:
+            await identity.aclose()
         await self._stop_factories()
         await self._shutdown_telemetry()

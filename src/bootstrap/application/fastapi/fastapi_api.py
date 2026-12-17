@@ -5,9 +5,10 @@ from fastapi import FastAPI
 from fastapi.middleware import Middleware
 from fastapi.routing import APIRoute, iter_route_contexts
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from pycraftcore.jwt import TokenVerifier
 from pycraftcore.logger.port import Logger
 from pycraftcore.web.actuator import ACTUATOR_PATH, Actuator
-from pycraftcore.web.middleware import GatewayIdentityMiddleware
+from pycraftcore.web.middleware import BearerTokenMiddleware
 from pycraftcore.web.schema import ApiSettings
 from pycraftcore.web_fastapi import actuator_router, create_app, detail_handler
 from pycraftcore.web_fastapi.app_factory import ExceptionHandler
@@ -45,7 +46,8 @@ def create_fastapi_api(
     get: Callable[[], GetNotificationPort],
     notifications: Callable[[], ListNotificationsPort],
     retry: Callable[[], RetryNotificationPort],
-    gateway_secret: str,
+    verifier: TokenVerifier,
+    required_role: str | None,
     actuator: Actuator,
     logger: Logger,
 ) -> FastAPI:
@@ -55,9 +57,10 @@ def create_fastapi_api(
         lifespan=lambda: _logging_routes(lifespan, app, logger),
         middleware=[
             Middleware(
-                GatewayIdentityMiddleware,
-                secret=gateway_secret,
+                BearerTokenMiddleware,
+                verifier=verifier,
                 protected=[f"{api.base_path}{NOTIFICATIONS_PATH}"],
+                required_role=required_role,
             )
         ],
         exception_handlers=EXCEPTION_HANDLERS,

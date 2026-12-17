@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "notification-service"
-version = "0.2.0"
+version = "1.0.0"
 authors = [
     { name = "Toufik Saouchi" },
 ]
@@ -28,7 +28,7 @@ dependencies = [
     "granian",
     "uvloop",
     "fastapi",
-    "pycraftcore[application_configuration,chat,logger,mail,messaging,repository,scheduling,telemetry,web_fastapi,work_queue]>=8.0.0",
+    "pycraftcore[application_configuration,chat,logger,mail,messaging,repository,scheduling,telemetry,web_fastapi,work_queue,oidc,migration]>=9.1.0",
     "pydantic>=2",
     "python-dotenv",
     "opentelemetry-instrumentation-fastapi>=0.66b2",

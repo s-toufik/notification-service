@@ -6,6 +6,7 @@ from functools import cached_property
 
 from pycraftcore.application_configuration import ApplicationConfiguration
 from pycraftcore.application_configuration.model import AsgiServer
+from pycraftcore.jwt import TokenVerifier
 from pycraftcore.logger.port import Logger
 from pycraftcore.scheduling import PeriodicJob
 from pycraftcore.web.actuator import Actuator
@@ -73,6 +74,10 @@ class NotificationContainer(NotificationDI):
     @property
     def server_parameters(self) -> ServerParameters:
         return self._server_parameters
+
+    @property
+    def token_verifier(self) -> TokenVerifier:
+        return self._token_verifier
 
     @cached_property
     def receive_notification(self) -> ReceiveNotificationPort:
