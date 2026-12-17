@@ -4,6 +4,7 @@ from datetime import timedelta
 from typing import Any
 
 from pycraftcore.application_configuration.model import AsgiServer
+from pycraftcore.oidc import ResourceServerSettings
 
 from bootstrap.configuration.channel_parameters import ChannelParameters
 from notification_service.application.service.delivery_settings import DeliverySettings
@@ -11,7 +12,7 @@ from notification_service.application.service.delivery_settings import DeliveryS
 
 @dataclass(frozen=True, slots=True)
 class ServerParameters:
-    gateway_secret: str
+    resource_server: ResourceServerSettings
     delivery: DeliverySettings
     workers: int
     lease: timedelta
@@ -30,7 +31,7 @@ class ServerParameters:
         parameters = server.parameters
         channels: Mapping[str, Any] = parameters["channels"] or {}
         return cls(
-            gateway_secret=str(parameters["gateway_secret"]).strip(),
+            resource_server=ResourceServerSettings.of(parameters["resource_server"]),
             delivery=DeliverySettings(
                 worker=str(parameters["worker"]).strip(),
                 attempts=int(parameters["delivery_attempts"]),

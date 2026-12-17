@@ -3,6 +3,6 @@ operation:
     name: notifications_postgresql
     type: database
     connector: ${connector.postgresql}
-    database: ${oc.env:DB_POSTGRES_NAME,homelab}
+    database: ${oc.env:DATABASE_NAME,notification_service}
     collections:
       notifications: notification.notifications

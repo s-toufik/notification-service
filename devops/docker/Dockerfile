@@ -17,6 +17,7 @@ WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY src ./src
 COPY config ./config
+COPY migrations ./migrations
 RUN cp -r config/debug config/deploy
 
 ENV PATH="/app/.venv/bin:$PATH" \

@@ -3,10 +3,15 @@ server:
     name: notification-service
     type: asgi
     base_path: ${oc.env:WEB_BASE_PATH,""}
+    root_path: ${oc.env:APP_ROOT_PATH,""}
     docs: ${oc.env:WEB_DOCS,false}
     cors_origins: []
     parameters:
-      gateway_secret: ${oc.env:GATEWAY_SECRET,""}
+      resource_server:
+        issuer: ${oc.env:OIDC_ISSUER}
+        jwks_url: ${oc.env:OIDC_JWKS_URL}
+        audience: ${oc.env:OIDC_AUDIENCE,homelab-api}
+        required_role: ${oc.env:APP_REQUIRED_ROLE,""}
       worker: ${oc.env:HOSTNAME,notification-service}
       delivery_workers: ${oc.env:DELIVERY_WORKERS,2}
       delivery_attempts: ${oc.env:DELIVERY_ATTEMPTS,3}

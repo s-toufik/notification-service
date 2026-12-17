@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from bootstrap.application.fastapi.router.gateway_identity import Identity
+from bootstrap.application.fastapi.router.token_identity import CurrentUser
 from bootstrap.application.fastapi.schema.notification_list_schema import NotificationListSchema
 from bootstrap.application.fastapi.schema.notification_schema import NotificationSchema
 from notification_service.application.port.inbound.get_notification_port import (
@@ -37,22 +37,22 @@ def notification_router(
 
     @router.get("")
     async def list_all(
-        identity: Identity,
+        user: CurrentUser,
         status: DeliveryStatus | None = None,
         before: datetime | None = None,
         limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
     ) -> NotificationListSchema:
-        query = NotificationQuery(owner=identity.user, status=status, before=before, limit=limit)
+        query = NotificationQuery(owner=user, status=status, before=before, limit=limit)
         return NotificationListSchema.from_domain(await list_notifications().handle(query))
 
     @router.get(NOTIFICATION_PATH)
-    async def get_one(identity: Identity, notification_id: str) -> NotificationSchema:
-        notification = await get_notification().handle(notification_id, identity.user)
+    async def get_one(user: CurrentUser, notification_id: str) -> NotificationSchema:
+        notification = await get_notification().handle(notification_id, user)
         return NotificationSchema.from_domain(notification)
 
     @router.post(RETRY_PATH, status_code=HTTPStatus.ACCEPTED)
-    async def retry(identity: Identity, notification_id: str) -> NotificationSchema:
-        notification = await retry_notification().handle(notification_id, identity.user)
+    async def retry(user: CurrentUser, notification_id: str) -> NotificationSchema:
+        notification = await retry_notification().handle(notification_id, user)
         return NotificationSchema.from_domain(notification)
 
     return router
