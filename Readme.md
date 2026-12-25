@@ -11,7 +11,7 @@ Delivers the notifications asked for on the `notifications` Kafka topic and trac
                                                                 ▼  │
                                            delivery workers ──► channel ──► connector ──► Slack, SMTP
                                                                 ▲
-  browser ──► gateway ──► REST /v1/notifications (list, get, retry)
+  homelab-ui ──► /api/notifications ──► REST /v1/notifications (list, get, retry), Keycloak token
 ```
 
 ---
@@ -26,7 +26,7 @@ make install_dev
 make run                # uv run granian … on <host>:8004
 ```
 
-It needs PostgreSQL with the `notification` schema (the homelab's `db-migrate` creates it), a Kafka broker with the `notifications` and `notifications.dlq` topics, a Slack app's bot token with the `chat:write` scope, invited to the channels it posts to, and an SMTP server account for email.
+It needs PostgreSQL with the `notification` schema (`DATABASE_URL=… uv run pycraftcore-migrate migrations` creates it; in the homelab the app chart runs it before each version), a Kafka broker with the `notifications` and `notifications.dlq` topics, a Slack app's bot token with the `chat:write` scope, invited to the channels it posts to, and an SMTP server account for email.
 
 | Endpoint | What it does |
 |---|---|
@@ -35,7 +35,7 @@ It needs PostgreSQL with the `notification` schema (the homelab's `db-migrate` c
 | `POST /v1/notifications/{id}/retry` | Send a `FAILED` notification again (`202`); `409` in any other status |
 | `/actuator/health`, `/actuator/health/readiness`, `/actuator/info` | Health and version |
 
-`/v1/*` trusts the gateway: a request needs `X-Gateway-Secret` and `Remote-User`, which the gateway sets after signing you in. Nobody posts a notification over REST: they arrive on Kafka only.
+`/v1/*` needs a Keycloak access token for the audience `homelab-api`, with the realm role in `APP_REQUIRED_ROLE` (`app:notifications` in the homelab). "Your" notifications are those whose `owner` is the token's `preferred_username`, or its subject without one. In the homelab the routes sit under `https://homelab.<tailnet>/api/notifications`. Nobody posts a notification over REST: they arrive on Kafka only.
 
 ### Ask for a notification
 
@@ -115,19 +115,25 @@ An empty `allowed_targets` lets the channel post anywhere its connector can. An 
 
 | Variable | What it sets |
 |---|---|
-| `DB_POSTGRES_HOST`, `DB_POSTGRES_PORT`, `DB_POSTGRES_NAME`, `DB_POSTGRES_USERNAME`, `DB_POSTGRES_PASSWORD` | The database holding `notification.notifications` |
+| `APP_ENV` | The folder of `config/` to read: `debug` locally, `deploy` in the homelab, where the image copies `config/debug` to `config/deploy` |
+| `OIDC_ISSUER`, `OIDC_JWKS_URL`, `OIDC_AUDIENCE`, `APP_REQUIRED_ROLE` | Who signs the tokens, the audience they must carry (default `homelab-api`) and the realm role a caller needs (empty: none) |
+| `APP_ROOT_PATH` | The path prefix in front of the app, `/api/notifications` in the homelab |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_URL` | The database holding `notification.notifications`; the homelab gives them from the Secret `notification-service-postgres` |
 | `KAFKA_SERVERS`, `NOTIFICATIONS_TOPIC`, `NOTIFICATIONS_DLQ_TOPIC` | The broker, the topic notifications come from, and where unreadable events go |
+| `KAFKA_AUTH`, `KAFKA_MECHANISM`, `KAFKA_USERNAME`, `KAFKA_PASSWORD` | `none` or `basic`, and the SASL mechanism and account; the homelab uses `basic` with SCRAM-SHA-512 from the Secret `notification-service-kafka` |
 | `SLACK_BOT_TOKEN` | The Slack app's bot token |
 | `SLACK_DEFAULT_TARGET`, `SLACK_ALLOWED_TARGETS` | Where the `slack` channel posts without a `to`, and the comma-separated targets it may post to |
 | `SLACK_API_URL`, `SLACK_TIMEOUT_SECONDS` | The Slack Web API and how long one call may take (default 10) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_SENDER` | The mail server, `starttls` (default), `tls` or `none`, its account and the From address |
+| `SMTP_TIMEOUT_SECONDS` | How long one mail delivery may take (default 30) |
 | `EMAIL_DEFAULT_TARGET`, `EMAIL_ALLOWED_TARGETS` | Where the `email` channel sends without a `to`, and the comma-separated addresses or `@domains` it may send to |
-| `GATEWAY_SECRET` | The secret the gateway adds to `/v1` requests (16 characters or more) |
 | `DELIVERY_WORKERS` | How many notifications one replica delivers at a time (default 2) |
 | `DELIVERY_ATTEMPTS`, `DELIVERY_RETRY_DELAY` | Attempts per notification (default 3, at most 10) and the first wait between them in seconds (default 2) |
 | `DELIVERY_LEASE_SECONDS` | How long a worker's claim on a notification lasts without renewal (default 60) |
 | `WEB_BASE_PATH`, `WEB_DOCS` | A path prefix for every route, and whether `/docs` serves the OpenAPI page |
-| `OTEL_HOST`, `OTEL_PORT` | The OpenTelemetry collector; empty sends nothing |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | The OpenTelemetry collector; empty sends nothing |
+
+In the homelab, `SLACK_BOT_TOKEN` and the `SMTP_*` account come from OpenBao `apps/notification-service`, and the default and allowed targets are empty: every event names its `to`, and any target is allowed.
 
 ---
 
@@ -162,6 +168,10 @@ src/
     configuration/         ProcessSettings, ServerParameters, ChannelParameters
     di/                    BaseDI, StorageDI, MessagingDI, ChannelFactory, NotificationDI
     container/             NotificationContainer: the use cases, boot() and stop()
+config/                    root.yml and debug/ (connector, operation, server)
+migrations/                SQL files, run in order by pycraftcore-migrate
+devops/docker/Dockerfile   the image
+devops/helm/values.yml     the app's values for the app chart: port, env, migrations
 ```
 
 Generic pieces come from pycraftcore: `chat` (`SlackChatClient`), `mail` (`SmtpMailClient`, markdown to HTML), `work_queue` (`PostgresWorkQueue`), `scheduling` (`PeriodicJob`), `messaging` (the Kafka consumer and its DLQ).
@@ -212,6 +222,13 @@ The tests need no PostgreSQL, Kafka, Slack or mail server: the use cases run aga
 
 ### Release
 
-Bump `version` in `pyproject.toml`, then tag: `vX.Y.Z-rc.N` on `develop` publishes the image `:X.Y.Z-rc.N` and `:dev`; `vX.Y.Z` on `main` publishes `:X.Y.Z`, `:latest` and the Helm chart. Pin the version in homelab-infra's `environments/versions.yaml`.
+1. Bump `version` in `pyproject.toml`, then `uv lock`.
+2. Merge develop into main, then tag main:
 
-While the pycraftcore release it depends on is unpublished, `[tool.uv.sources]` points at a local `../pycraftcore` checkout; remove it and run `uv lock` once that version is on PyPI, or CI cannot install it.
+   ```bash
+   git fetch origin && git tag vX.Y.Z origin/main && git push origin vX.Y.Z
+   ```
+
+3. CI builds, scans and signs the image and the chart on GHCR, then starts homelab-infra's promote workflow, which deploys the version.
+
+A `vX.Y.Z-snapshot.N` tag on develop publishes a snapshot without deploying it. pycraftcore comes from PyPI: a change there is released first, then `uv lock --upgrade-package pycraftcore` here.
